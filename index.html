@@ -68,6 +68,23 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
 .go{flex:2;min-height:70px;border-radius:18px;background:var(--go);color:#062b13;font-size:28px;font-weight:800;box-shadow:0 5px 0 #15803d}
 .go:disabled{opacity:.4}
 .small{flex:1;min-height:70px;border-radius:18px;background:var(--panel2);border:1px solid var(--line);font-size:16px}
+.blockbtn{flex:1;min-height:62px;border-radius:16px;font-size:18px;font-weight:800}
+.blockbtn.rep{background:#f59e0b;color:#2b1700;box-shadow:0 4px 0 #b45309}
+.blockbtn.rep.open{background:#2b1700;color:#fbbf24;border:2px solid #f59e0b;box-shadow:none}
+.blockbtn.wt{background:#facc15;color:#2b2400;box-shadow:0 4px 0 #a16207}
+.plan.stack{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px}
+.blk{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:10px;font-size:16px;border:2px solid transparent}
+.blk svg{width:24px;height:24px}
+.blk.mv{background:#1d4ed8;color:#fff}
+.blk.wtb{background:#facc15;color:#2b2400}
+.blk.now{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.35)}
+.blk.bad{border-color:var(--orange)}
+.repb{background:#f59e0b;color:#2b1700;border-radius:12px;padding:6px 8px 8px;display:flex;flex-direction:column;gap:4px;border:2px solid transparent}
+.repb.open{border-color:#fff}
+.repb .head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;padding:2px 4px}
+.repb .n{min-width:44px;min-height:40px;border-radius:20px;background:#fff7e6;color:#2b1700;font-weight:800;font-size:18px}
+.repb .body{background:#0f1826;border-radius:8px;padding:6px;margin-left:14px;display:flex;flex-direction:column;gap:4px;min-height:40px;min-width:140px}
+.repb .body .empty{color:var(--mute);font-size:13px;font-weight:400;padding:6px}
 .mic{min-height:62px;border-radius:18px;background:transparent;border:2px solid var(--orange);color:var(--ink);font-size:18px;width:100%}
 .mic.on{background:var(--orange);color:#1b0e02}
 </style>
@@ -75,13 +92,17 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
   <div class="board"><svg id="map" role="img" aria-label="City map with the car and its garage"></svg></div>
   <section class="panel">
     <div class="say" id="say" aria-live="polite">Plan the route to the garage with the arrows. Then press GO.</div>
-    <p class="label">YOUR ROUTE</p>
+    <p class="label">YOUR ROUTE <span id="count"></span></p>
     <div class="plan" id="plan" aria-label="Your route"></div>
     <div class="pad">
       <button class="arrow u" data-d="U" aria-label="Up"></button>
       <button class="arrow l" data-d="L" aria-label="Left"></button>
       <button class="arrow d" data-d="D" aria-label="Down"></button>
       <button class="arrow r" data-d="R" aria-label="Right"></button>
+    </div>
+    <div class="row" id="codeRow" hidden>
+      <button class="blockbtn rep" id="addRep">⟳ Repeat</button>
+      <button class="blockbtn wt" id="addWait" hidden>🚦 Wait for green</button>
     </div>
     <div class="row">
       <button class="small" id="undo" aria-label="Remove the last arrow">↶ Undo</button>
@@ -179,11 +200,19 @@ const LEVELS=[
  {map:['Srggg','grrrg','gBgrG'],phrase:'The car is home'},
  {map:['Grrrg','gBgrg','Srrrg'],phrase:'Park in the garage'},
  {map:['Srrrg','gBgrT','grrrg','gGBgg'],phrase:'Check the map'},
- {map:['gGrrr','gBgBr','Srrgr','gBrrr'],phrase:'I am a good driver'}
+ {map:['gGrrr','gBgBr','Srrgr','gBrrr'],phrase:'I am a good driver'},
+ {map:['Srrrrg','gBgTrg','gGrrrg'],phrase:'Look both ways'},
+ {map:['Srrgg','gBrgT','grrrr','gTgBr','Grrrr'],phrase:'Buckle your seat belt'},
+ {map:['ggggggg','SrrrrrG','gTggBgg'],phrase:'Repeat the steps',rep:true,max:3,tip:'New block: REPEAT. It drives the same arrows again and again. Tap Repeat, then Right, then press GO.'},
+ {map:['ggggG','gggrr','ggrrg','grrgg','Srggg'],phrase:'Up the stairs',rep:true,max:3,tip:'Stairs! Put Right and Up inside one Repeat block.'},
+ {map:['Srrrrr','gBgTgr','gggggr','gTgBgG'],phrase:'Loops save time',rep:true,max:4,tip:'Use two Repeat blocks: one for Right, one for Down.'},
+ {map:['Srrgg','gBrrr','ggTgG'],phrase:'I can code',rep:true,max:4,tip:'Find the pattern: Right, Right, Down. Then repeat it.'},
+ {map:['gTggB','SrLrG','ggBgg'],phrase:'Red means stop',rep:true,wait:true,tip:'New block: WAIT FOR GREEN. Use it right before the traffic light.'},
+ {map:['gBgggTg','SrrLrrG','gggTgBg'],phrase:'Green means go',rep:true,wait:true,max:5,tip:'Repeat, wait for green, then repeat again.'}
 ];
 const MOVE={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
 const ANG={U:-90,D:90,L:180,R:0};
-const isRoad=c=>c==='r'||c==='S'||c==='G';
+const isRoad=c=>c==='r'||c==='S'||c==='G'||c==='L';
 
 const KEY='carcoding.v1';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -225,6 +254,7 @@ function draw(){
       if(nb(0,1))s+=`<rect x="${X+48}" y="${Y+62}" width="4" height="28" rx="2" fill="#f2c94c"/>`;
       if(c==='S')s+=`<rect x="${X+8}" y="${Y+8}" width="84" height="84" rx="8" fill="none" stroke="#2dd4ff" stroke-width="3" stroke-dasharray="8 6"/><text x="${X+50}" y="${Y+93}" text-anchor="middle" font-size="13" fill="#2dd4ff" font-family="Lexend" font-weight="800">START</text>`;
       if(c==='G')s+=`<rect x="${X+10}" y="${Y+12}" width="80" height="76" rx="8" fill="#33445c"/><rect x="${X+20}" y="${Y+34}" width="60" height="54" rx="4" fill="#1b2533"/>${[0,1,2,3].map(i=>`<rect x="${X+24}" y="${Y+40+i*12}" width="52" height="4" fill="#2c3a4f"/>`).join('')}<text x="${X+50}" y="${Y+28}" text-anchor="middle" font-size="13" fill="#22c55e" font-family="Lexend" font-weight="800">GARAGE</text>`;
+      if(c==='L')s+=`<rect x="${X+4}" y="${Y+4}" width="8" height="92" fill="#fff" opacity=".6"/><rect x="${X+68}" y="${Y+6}" width="26" height="50" rx="6" fill="#05080d"/><circle id="redL" cx="${X+81}" cy="${Y+19}" r="8" fill="#ef4444"/><circle id="greenL" cx="${X+81}" cy="${Y+42}" r="8" fill="#14361f"/>`;
     }
   }
   s+=`<g id="car">${carSVG(S.color)}</g>`;
@@ -238,38 +268,77 @@ function anim(to,ms){return new Promise(res=>{const from={...car};let da=to.a-fr
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){Object.assign(car,to);placeCar();return setTimeout(res,ms/2)}
   const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/ms),e=p<.5?2*p*p:1-(-2*p+2)**2/2;car.x=from.x+(to.x-from.x)*e;car.y=from.y+(to.y-from.y)*e;car.a=from.a+da*e;placeCar();p<1?requestAnimationFrame(step):(car.a=to.a,res())};requestAnimationFrame(step)})}
 
-// ---------- route ----------
-function renderPlan(now=-1,bad=-1){
-  $('plan').innerHTML=plan.length?plan.map((d,i)=>`<div class="chip${i===now?' now':''}${i===bad?' bad':''}" aria-label="${WORD[d]}"><b>${i+1}</b>${svgArrow(d,'#2dd4ff')}</div>`).join(''):'<span class="hint">Your arrows go here</span>';
-  $('go').disabled=!plan.length;
+// ---------- route (arrows, and code blocks from mission 11) ----------
+let openRep=null;
+const adv=()=>!!L().rep;
+function countBlocks(){return plan.reduce((n,b)=>n+(b.t==='rep'?1+b.body.length:1),0)}
+function blkHTML(b,id,now,bad){
+  const st=(id===now?' now':'')+(id===bad?' bad':'');
+  if(b.t==='mv')return `<div class="blk mv${st}">${svgArrow(b.d)}${WORD[b.d]}</div>`;
+  if(b.t==='wt')return `<div class="blk wtb${st}">🚦 Wait for green</div>`;
+  return `<div class="repb${b===openRep?' open':''}${st}"><div class="head">⟳ Repeat <button class="n" data-rep="${id}" aria-label="Change how many times">${b.n}</button> times</div><div class="body">${b.body.length?b.body.map((c,j)=>blkHTML(c,id+'.'+j,now,bad)).join(''):'<span class="empty">Tap arrows to put them in here</span>'}</div></div>`;
 }
+function renderPlan(now=null,bad=null){
+  const p=$('plan');
+  if(adv()){
+    p.classList.add('stack');
+    p.innerHTML=plan.length?plan.map((b,i)=>blkHTML(b,String(i),now,bad)).join(''):'<span class="hint">Your code goes here</span>';
+    $('count').textContent=L().max?`· blocks ${countBlocks()} of ${L().max}`:'';
+  }else{
+    p.classList.remove('stack');$('count').textContent='';
+    p.innerHTML=plan.length?plan.map((b,i)=>`<div class="chip${String(i)===now?' now':''}${String(i)===bad?' bad':''}" aria-label="${WORD[b.d]}"><b>${i+1}</b>${svgArrow(b.d,'#2dd4ff')}</div>`).join(''):'<span class="hint">Your arrows go here</span>';
+  }
+  $('go').disabled=!plan.length;
+  $('codeRow').hidden=!adv();$('addWait').hidden=!L().wait;
+  const r=$('addRep');r.classList.toggle('open',!!openRep);r.textContent=openRep?'✓ End repeat':'⟳ Repeat';
+}
+$('plan').addEventListener('click',e=>{const n=e.target.closest('.n');if(!n||running)return;const b=plan[+n.dataset.rep];if(!b)return;b.n=b.n>=8?2:b.n+1;renderPlan();speak(b.n+' times')});
+function canAdd(){
+  if(running||parked||winOpen)return false;
+  if(L().max&&countBlocks()>=L().max){say(`Only ${L().max} blocks allowed here. Try a Repeat block to save blocks.`);return false}
+  if(!adv()&&plan.length>=12){say('Twelve arrows is the limit. Press GO to test your route.');return false}
+  return true;
+}
+function addBlock(b){if(!canAdd())return false;(openRep?openRep.body:plan).push(b);renderPlan();return true}
 document.querySelectorAll('.arrow').forEach(b=>b.addEventListener('click',()=>addArrow(b.dataset.d)));
-function addArrow(d){if(running||parked||winOpen)return;if(plan.length>=12){say('Twelve arrows is the limit. Press GO to test your route.');return}plan.push(d);renderPlan();speak(WORD[d])}
-$('undo').onclick=()=>{if(running)return;plan.pop();renderPlan()};
-$('clear').onclick=()=>{if(running)return;plan=[];renderPlan();resetCar();say('Route cleared. Plan a new one.')};
+function addArrow(d){if(addBlock({t:'mv',d}))speak(WORD[d])}
+$('addRep').onclick=()=>{if(running)return;if(openRep){openRep=null;renderPlan();speak('End repeat');return}
+  const b={t:'rep',n:2,body:[]};if(addBlock(b)){openRep=b;renderPlan();speak('Repeat. Now tap the arrows to put inside.')}};
+$('addWait').onclick=()=>{if(addBlock({t:'wt'}))speak('Wait for green')};
+$('undo').onclick=()=>{if(running)return;
+  if(openRep){if(openRep.body.length)openRep.body.pop();else{plan.pop();openRep=null}}
+  else{const last=plan[plan.length-1];if(last&&last.t==='rep'&&last.body.length){openRep=last;last.body.pop()}else plan.pop()}
+  renderPlan()};
+$('clear').onclick=()=>{if(running)return;plan=[];openRep=null;renderPlan();resetCar();setLight(false);say('Route cleared. Plan a new one.')};
 $('go').onclick=()=>run();
 
+let green=false;
+function setLight(g){green=g;const r=$('redL'),gr=$('greenL');if(r){r.setAttribute('fill',g?'#3a1212':'#ef4444');gr.setAttribute('fill',g?'#22c55e':'#14361f')}}
+function steps(){const out=[];plan.forEach((b,i)=>{if(b.t==='rep'){for(let k=0;k<b.n;k++)b.body.forEach((c,j)=>out.push({b:c,id:i+'.'+j}))}else out.push({b,id:String(i)})});return out.slice(0,80)}
 async function run(){
   if(running||parked||winOpen||!plan.length)return;
-  running=true;stopReq=false;S.tries++;save();resetCar();say('Engine on. Here we go.');
-  const m=L().map;
-  for(let i=0;i<plan.length;i++){
+  if(openRep){openRep=null}
+  running=true;stopReq=false;S.tries++;save();resetCar();setLight(false);say('Engine on. Here we go.');
+  const m=L().map,list=steps();
+  for(let i=0;i<list.length;i++){
     if(stopReq){say('Stopped. Press GO to try again.');break}
-    renderPlan(i);
-    const d=plan[i],[dx,dy]=MOVE[d],nx=Math.round(car.x)+dx,ny=Math.round(car.y)+dy,a=ANG[d];
+    const {b,id}=list[i];renderPlan(id);
+    if(b.t==='wt'){await new Promise(r=>setTimeout(r,700));setLight(true);await new Promise(r=>setTimeout(r,500));continue}
+    const d=b.d,[dx,dy]=MOVE[d],nx=Math.round(car.x)+dx,ny=Math.round(car.y)+dy,a=ANG[d];
     await anim({x:car.x,y:car.y,a},200);
     const cell=m[ny]&&m[ny][nx];
-    if(!cell||!isRoad(cell)){
+    const red=cell==='L'&&!green;
+    if(!cell||!isRoad(cell)||red){
       await anim({x:car.x+dx*.25,y:car.y+dy*.25,a},220);await anim({x:Math.round(car.x),y:Math.round(car.y),a},220);
-      renderPlan(-1,i);
-      const what=cell==='B'?'a building':cell==='T'?'a tree':!cell?'the edge of the map':'the grass';
-      say(`Arrow ${i+1} drives into ${what}. Fix that arrow and try again.`);
-      running=false;setTimeout(()=>{if(!running)resetCar()},1600);return;
+      renderPlan(null,id);
+      if(red)say('Red light! Put a Wait for green block before the light.');
+      else{const what=cell==='B'?'a building':cell==='T'?'a tree':!cell?'the edge of the map':'the grass';say(`That ${WORD[d]} arrow drives into ${what}. Fix it and try again.`)}
+      running=false;setTimeout(()=>{if(!running){resetCar();setLight(false)}},1600);return;
     }
-    await anim({x:nx,y:ny,a},460);
-    if(cell==='G'){renderPlan(i);running=false;return win()}
+    await anim({x:nx,y:ny,a},adv()?380:460);
+    if(cell==='G'){renderPlan(id);running=false;return win()}
   }
-  if(!stopReq){renderPlan();say('Close. The car needs more arrows to reach the garage.')}
+  if(!stopReq){renderPlan();say('Close. The car needs more to reach the garage.')}
   running=false;
 }
 
@@ -302,7 +371,7 @@ function heardPhrase(text){
   if(matches(text,L().phrase))unlock('voice');
   else{const ph=$('phrase');ph.classList.remove('shake');void ph.offsetWidth;ph.classList.add('shake');$('status').textContent='↻';$('status').className='status';speak('Try again. '+L().phrase)}
 }
-$('next').onclick=()=>{if($('next').disabled)return;$('win').hidden=true;winOpen=false;S.level=(S.level+1)%LEVELS.length;save();plan=[];draw();renderPlan();checkFuel();if(!parked)say(`Mission ${S.level+1}. Plan the route to the garage.`)};
+$('next').onclick=()=>{if($('next').disabled)return;$('win').hidden=true;winOpen=false;S.level=(S.level+1)%LEVELS.length;save();plan=[];openRep=null;draw();renderPlan();checkFuel();if(!parked)say(L().tip||`Mission ${S.level+1}. Plan the route to the garage.`)};
 
 // press-and-hold helper
 function holdBtn(el,ms,fn){let t;const go=()=>{el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');fn()},ms)},end=()=>{clearTimeout(t);el.classList.remove('holding')};
