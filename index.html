@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Car coding</title>
+<meta name="claude:search" content="A route-planning coding game for young drivers. Plan a route with arrow commands, press GO, and a sports car drives through a small city to its garage; each mission ends with a phrase to say out loud before the next one unlocks. Dark dashboard look, big buttons, spoken words, a fuel gauge that ends play gently, and a grown-up settings panel. Like a beginner coding puzzle or a Bee-Bot style route game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0d1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Car coding">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1420;--panel:#172233;--panel2:#1f2d42;--ink:#eef4fb;--mute:#9fb2c8;--cyan:#2dd4ff;--orange:#ff8a2a;--go:#22c55e;--line:#2c3e57}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:600 18px/1.3 Lexend,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;max-width:1240px;margin:auto}
+h1{font-size:30px;line-height:1.05;margin:0;flex:1;font-weight:800}
+h1 small{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:4px}
+.fuel{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13px;color:var(--mute)}
+.fuel .bar{width:110px;height:10px;border-radius:6px;background:#0b111b;overflow:hidden}
+.fuel .bar i{display:block;height:100%;width:100%;background:var(--go);transition:width .6s}
+.icon{width:50px;height:50px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.icon svg{width:24px;height:24px}
+@media(max-width:600px){h1{font-size:22px}.fuel span{display:none}.fuel .bar{width:56px}.icon{width:44px;height:44px}}
+</style>
+<header>
+  <h1>Route planner <small id="lvlname">Mission 1</small></h1>
+  <div class="fuel" title="Fuel"><span>FUEL</span><div class="bar"><i id="fuelbar"></i></div></div>
+  <button class="icon" id="mute" aria-label="Sound on or off"></button>
+  <button class="icon" id="gear" aria-label="Grown-up settings (press and hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;padding:0 18px 18px;max-width:1240px;margin:auto}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.board{background:#2a3a2c;border-radius:22px;padding:10px;border:1px solid var(--line)}
+.board svg{display:block;width:100%;height:auto;border-radius:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.say{font-size:19px;font-weight:400;background:var(--panel2);border-left:4px solid var(--cyan);border-radius:10px;padding:12px 14px;min-height:56px}
+.label{font-size:13px;color:var(--mute);margin:0 0 -6px;font-weight:600}
+.plan{display:flex;flex-wrap:wrap;gap:8px;min-height:74px;background:#0f1826;border:2px dashed var(--line);border-radius:14px;padding:8px;align-content:flex-start}
+.plan .chip{width:54px;height:54px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;border:2px solid var(--line);transition:transform .2s,border-color .2s;position:relative}
+.plan .chip svg{width:28px;height:28px}
+.plan .chip b{position:absolute;top:2px;left:5px;font-size:10px;color:var(--mute)}
+.plan .chip.now{border-color:var(--go);transform:scale(1.1)}
+.plan .chip.bad{border-color:var(--orange)}
+.plan .hint{color:var(--mute);font-weight:400;padding:12px 6px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:320px;margin:0 auto;width:100%}
+.arrow{aspect-ratio:1;border-radius:18px;background:#1d4ed8;color:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #13348f;font-size:14px;padding:6px}
+.arrow svg{width:40px;height:40px}
+.arrow:active{transform:translateY(4px);box-shadow:0 1px 0 #13348f}
+.u{grid-column:2}.l{grid-column:1;grid-row:2}.d{grid-column:2;grid-row:2}.r{grid-column:3;grid-row:2}
+.row{display:flex;gap:10px}
+.go{flex:2;min-height:70px;border-radius:18px;background:var(--go);color:#062b13;font-size:28px;font-weight:800;box-shadow:0 5px 0 #15803d}
+.go:disabled{opacity:.4}
+.small{flex:1;min-height:70px;border-radius:18px;background:var(--panel2);border:1px solid var(--line);font-size:16px}
+.mic{min-height:62px;border-radius:18px;background:transparent;border:2px solid var(--orange);color:var(--ink);font-size:18px;width:100%}
+.mic.on{background:var(--orange);color:#1b0e02}
+</style>
+<main>
+  <div class="board"><svg id="map" role="img" aria-label="City map with the car and its garage"></svg></div>
+  <section class="panel">
+    <div class="say" id="say" aria-live="polite">Plan the route to the garage with the arrows. Then press GO.</div>
+    <p class="label">YOUR ROUTE</p>
+    <div class="plan" id="plan" aria-label="Your route"></div>
+    <div class="pad">
+      <button class="arrow u" data-d="U" aria-label="Up"></button>
+      <button class="arrow l" data-d="L" aria-label="Left"></button>
+      <button class="arrow d" data-d="D" aria-label="Down"></button>
+      <button class="arrow r" data-d="R" aria-label="Right"></button>
+    </div>
+    <div class="row">
+      <button class="small" id="undo" aria-label="Remove the last arrow">↶ Undo</button>
+      <button class="go" id="go">GO</button>
+      <button class="small" id="clear" aria-label="Clear the route">Clear</button>
+    </div>
+    <button class="mic" id="mic" hidden>🎤 Voice commands</button>
+  </section>
+</main>
+
+<style>
+.overlay{position:fixed;inset:0;background:rgba(5,10,18,.7);display:grid;place-items:center;padding:20px;z-index:5}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:24px;max-width:540px;width:100%;text-align:center;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:34px;line-height:1.05;margin:0;font-weight:800}
+.card p{margin:0;font-size:19px;font-weight:400;color:var(--mute)}
+.phrase{font-size:40px;line-height:1.15;font-weight:800;color:var(--cyan);background:#0f1826;border-radius:16px;padding:16px}
+.status{min-height:26px;font-size:18px!important;color:var(--ink)!important}
+.status.ok{color:var(--go)!important}
+.big{min-height:66px;border-radius:18px;background:var(--go);color:#062b13;font-size:22px;font-weight:800}
+.big:disabled{background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+.alt{min-height:56px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);font-size:16px;font-weight:400;color:var(--mute);position:relative;overflow:hidden}
+.alt .fill{position:absolute;inset:0;width:0;background:rgba(45,212,255,.25);transition:width 1.5s linear}
+.alt.holding .fill{width:100%}
+.alt span{position:relative}
+.form{display:grid;gap:12px;text-align:left}
+.form label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
+.form input,.form select{font:inherit;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f1826;color:var(--ink)}
+.form .chk{display:flex;gap:10px;align-items:center}
+.form .chk input{width:24px;height:24px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0f1826;border-radius:12px;padding:10px;font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:26px;color:var(--ink)}
+</style>
+<div class="overlay" id="win" hidden><div class="card">
+  <h2 id="winTitle">Mission complete</h2>
+  <p id="winText">The car made it to the garage.</p>
+  <p>To unlock the next mission, say this out loud:</p>
+  <div class="phrase" id="phrase">Start the car</div>
+  <button class="mic" id="sayMic" hidden>🎤 Tap and say it</button>
+  <p class="status" id="status" aria-live="polite"></p>
+  <button class="big" id="next" disabled>🔒 Next mission</button>
+  <button class="alt" id="approve"><i class="fill"></i><span>Grown-up: press and hold when he says it</span></button>
+</div></div>
+
+<div class="overlay" id="park" hidden><div class="card">
+  <svg viewBox="0 0 300 140" width="100%" aria-hidden="true"><rect x="0" y="112" width="300" height="28" fill="#2b3442"/><rect x="70" y="40" width="160" height="72" rx="6" fill="#33445c"/><rect x="95" y="62" width="110" height="50" rx="4" fill="#1b2533"/><g id="parkCar" transform="translate(-60 92)"></g></svg>
+  <h2>Out of fuel</h2>
+  <p id="parkText">Great driving today. The car is parked. See you tomorrow.</p>
+</div></div>
+
+<div class="overlay" id="grown" hidden><div class="card">
+  <h2>Grown-up settings</h2>
+  <div class="form">
+    <label>Driver's name <input id="sName" maxlength="20" autocomplete="off"></label>
+    <label>Car color <select id="sColor"><option value="#e53935">Red</option><option value="#2563eb">Blue</option><option value="#f5b700">Yellow</option><option value="#16a34a">Green</option><option value="#e5e7eb">White</option><option value="#111827">Black</option></select></label>
+    <label>Play time (minutes of fuel) <input id="sMin" type="number" min="5" max="60" step="5"></label>
+    <label class="chk"><input type="checkbox" id="sGate"> Must say the phrase to unlock the next mission</label>
+  </div>
+  <div class="stats"><div><b id="stLv">0</b>missions done</div><div><b id="stTry">0</b>tries</div><div><b id="stWords">0</b>phrases said</div></div>
+  <button class="alt" id="refill"><span>⛽ Refill the fuel</span></button>
+  <button class="alt" id="restart"><span>Start again at mission 1</span></button>
+  <button class="big" id="closeGrown">Done</button>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ARROW={U:'M12 19V5M5 12l7-7 7 7',D:'M12 5v14M5 12l7 7 7-7',L:'M19 12H5M12 5l-7 7 7 7',R:'M5 12h14M12 5l7 7-7 7'};
+const WORD={U:'Up',D:'Down',L:'Left',R:'Right'};
+const svgArrow=(d,c='currentColor')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[d]}"/></svg>`;
+document.querySelectorAll('.arrow').forEach(b=>b.innerHTML=svgArrow(b.dataset.d)+`<span>${WORD[b.dataset.d]}</span>`);
+
+// S start, G garage, r road, g grass, T tree, B building
+const LEVELS=[
+ {map:['gggg','SrGg','gTgB'],phrase:'Start the car'},
+ {map:['gBggT','SrrrG','gggBg'],phrase:'Drive on the road'},
+ {map:['gggG','gBgr','Srrr'],phrase:'Turn at the corner'},
+ {map:['Srrg','gBrg','gGrT'],phrase:'Stop at the light'},
+ {map:['Srggg','grrrg','gBgrG'],phrase:'The car is home'},
+ {map:['Grrrg','gBgrg','Srrrg'],phrase:'Park in the garage'},
+ {map:['Srrrg','gBgrT','grrrg','gGBgg'],phrase:'Check the map'},
+ {map:['gGrrr','gBgBr','Srrgr','gBrrr'],phrase:'I am a good driver'}
+];
+const MOVE={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+const ANG={U:-90,D:90,L:180,R:0};
+const isRoad=c=>c==='r'||c==='S'||c==='G';
+
+const KEY='carcoding.v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let S={name:'',color:'#e53935',minutes:15,muted:false,level:0,done:0,tries:0,words:0,day:today(),used:0,gate:true,unlocked:-1};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(S.day!==today()){S.day=today();S.used=0;save()}
+if(S.level>=LEVELS.length)S.level=0;
+
+let plan=[],running=false,stopReq=false,car={x:0,y:0,a:0},parked=false,winOpen=false;
+
+// ---------- voice out ----------
+let ttsCap=null;
+function speak(t){
+  if(S.muted)return;
+  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google US|Aria|Jenny|Alex/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);return}}catch(e){}
+  if(ttsCap)ttsCap.speak(t).catch(()=>{});
+}
+function say(t,spoken){$('say').textContent=t;speak(spoken||t)}
+const nm=()=>S.name?(', '+S.name):'';
+
+// ---------- drawing ----------
+const L=()=>LEVELS[S.level];
+function find(ch){const m=L().map;for(let y=0;y<m.length;y++){const x=m[y].indexOf(ch);if(x>-1)return{x,y}}}
+function carSVG(c){return `<g><rect x="-36" y="-21" width="72" height="42" rx="12" fill="${c}"/><rect x="-36" y="-4" width="72" height="8" fill="#fff" opacity=".85"/><path d="M-2-17h16a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H-2z" fill="#0d1420" opacity=".85"/><rect x="-28" y="-14" width="10" height="28" rx="4" fill="#0d1420" opacity=".7"/><rect x="31" y="-17" width="5" height="9" rx="2" fill="#fff7c2"/><rect x="31" y="8" width="5" height="9" rx="2" fill="#fff7c2"/><rect x="-36" y="-17" width="4" height="8" rx="2" fill="#ff3b3b"/><rect x="-36" y="9" width="4" height="8" rx="2" fill="#ff3b3b"/><rect x="-26" y="-27" width="16" height="7" rx="3" fill="#05080d"/><rect x="14" y="-27" width="16" height="7" rx="3" fill="#05080d"/><rect x="-26" y="20" width="16" height="7" rx="3" fill="#05080d"/><rect x="14" y="20" width="16" height="7" rx="3" fill="#05080d"/></g>`}
+function draw(){
+  const m=L().map,W=m[0].length,H=m.length,C=100;let s='';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=m[y][x],X=x*C,Y=y*C;
+    if(!isRoad(c)){
+      s+=`<rect x="${X}" y="${Y}" width="${C}" height="${C}" fill="${(x+y)%2?'#3d5a3f':'#38543a'}"/>`;
+      if(c==='T')s+=`<circle cx="${X+50}" cy="${Y+50}" r="30" fill="#2f6b3a"/><circle cx="${X+42}" cy="${Y+42}" r="13" fill="#3f8a4b"/>`;
+      if(c==='B')s+=`<rect x="${X+12}" y="${Y+12}" width="76" height="76" rx="6" fill="#4b5d76"/><rect x="${X+22}" y="${Y+22}" width="56" height="56" rx="4" fill="#5c7090"/><rect x="${X+30}" y="${Y+30}" width="16" height="16" rx="2" fill="#7f93b0"/><rect x="${X+54}" y="${Y+54}" width="16" height="16" rx="2" fill="#7f93b0"/>`;
+    }else{
+      s+=`<rect x="${X}" y="${Y}" width="${C}" height="${C}" fill="#262f3b"/>`;
+      const nb=(dx,dy)=>{const r=m[y+dy];return r&&isRoad(r[x+dx])};
+      if(nb(1,0))s+=`<rect x="${X+62}" y="${Y+48}" width="28" height="4" rx="2" fill="#f2c94c"/>`;
+      if(nb(0,1))s+=`<rect x="${X+48}" y="${Y+62}" width="4" height="28" rx="2" fill="#f2c94c"/>`;
+      if(c==='S')s+=`<rect x="${X+8}" y="${Y+8}" width="84" height="84" rx="8" fill="none" stroke="#2dd4ff" stroke-width="3" stroke-dasharray="8 6"/><text x="${X+50}" y="${Y+93}" text-anchor="middle" font-size="13" fill="#2dd4ff" font-family="Lexend" font-weight="800">START</text>`;
+      if(c==='G')s+=`<rect x="${X+10}" y="${Y+12}" width="80" height="76" rx="8" fill="#33445c"/><rect x="${X+20}" y="${Y+34}" width="60" height="54" rx="4" fill="#1b2533"/>${[0,1,2,3].map(i=>`<rect x="${X+24}" y="${Y+40+i*12}" width="52" height="4" fill="#2c3a4f"/>`).join('')}<text x="${X+50}" y="${Y+28}" text-anchor="middle" font-size="13" fill="#22c55e" font-family="Lexend" font-weight="800">GARAGE</text>`;
+    }
+  }
+  s+=`<g id="car">${carSVG(S.color)}</g>`;
+  const svg=$('map');svg.setAttribute('viewBox',`0 0 ${W*C} ${H*C}`);svg.innerHTML=s;
+  if(running)placeCar();else resetCar();
+  $('lvlname').textContent=`Mission ${S.level+1} of ${LEVELS.length}`+(S.name?' · Driver: '+S.name:'');
+}
+function placeCar(){const g=$('car');if(g)g.setAttribute('transform',`translate(${car.x*100+50} ${car.y*100+50}) rotate(${car.a})`)}
+function resetCar(){const s=find('S');car={x:s.x,y:s.y,a:0};placeCar()}
+function anim(to,ms){return new Promise(res=>{const from={...car};let da=to.a-from.a;while(da>180)da-=360;while(da<-180)da+=360;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){Object.assign(car,to);placeCar();return setTimeout(res,ms/2)}
+  const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/ms),e=p<.5?2*p*p:1-(-2*p+2)**2/2;car.x=from.x+(to.x-from.x)*e;car.y=from.y+(to.y-from.y)*e;car.a=from.a+da*e;placeCar();p<1?requestAnimationFrame(step):(car.a=to.a,res())};requestAnimationFrame(step)})}
+
+// ---------- route ----------
+function renderPlan(now=-1,bad=-1){
+  $('plan').innerHTML=plan.length?plan.map((d,i)=>`<div class="chip${i===now?' now':''}${i===bad?' bad':''}" aria-label="${WORD[d]}"><b>${i+1}</b>${svgArrow(d,'#2dd4ff')}</div>`).join(''):'<span class="hint">Your arrows go here</span>';
+  $('go').disabled=!plan.length;
+}
+document.querySelectorAll('.arrow').forEach(b=>b.addEventListener('click',()=>addArrow(b.dataset.d)));
+function addArrow(d){if(running||parked||winOpen)return;if(plan.length>=12){say('Twelve arrows is the limit. Press GO to test your route.');return}plan.push(d);renderPlan();speak(WORD[d])}
+$('undo').onclick=()=>{if(running)return;plan.pop();renderPlan()};
+$('clear').onclick=()=>{if(running)return;plan=[];renderPlan();resetCar();say('Route cleared. Plan a new one.')};
+$('go').onclick=()=>run();
+
+async function run(){
+  if(running||parked||winOpen||!plan.length)return;
+  running=true;stopReq=false;S.tries++;save();resetCar();say('Engine on. Here we go.');
+  const m=L().map;
+  for(let i=0;i<plan.length;i++){
+    if(stopReq){say('Stopped. Press GO to try again.');break}
+    renderPlan(i);
+    const d=plan[i],[dx,dy]=MOVE[d],nx=Math.round(car.x)+dx,ny=Math.round(car.y)+dy,a=ANG[d];
+    await anim({x:car.x,y:car.y,a},200);
+    const cell=m[ny]&&m[ny][nx];
+    if(!cell||!isRoad(cell)){
+      await anim({x:car.x+dx*.25,y:car.y+dy*.25,a},220);await anim({x:Math.round(car.x),y:Math.round(car.y),a},220);
+      renderPlan(-1,i);
+      const what=cell==='B'?'a building':cell==='T'?'a tree':!cell?'the edge of the map':'the grass';
+      say(`Arrow ${i+1} drives into ${what}. Fix that arrow and try again.`);
+      running=false;setTimeout(()=>{if(!running)resetCar()},1600);return;
+    }
+    await anim({x:nx,y:ny,a},460);
+    if(cell==='G'){renderPlan(i);running=false;return win()}
+  }
+  if(!stopReq){renderPlan();say('Close. The car needs more arrows to reach the garage.')}
+  running=false;
+}
+
+// ---------- mission complete + speaking gate ----------
+function win(){
+  if(S.level+1>S.done)S.done=S.level+1;save();
+  winOpen=true;const last=S.level===LEVELS.length-1;
+  $('winTitle').textContent='Mission complete'+nm();
+  $('winText').textContent=last?'You finished every mission. Great driving.':`The car made it in ${plan.length} moves.`;
+  $('phrase').textContent=L().phrase;
+  $('status').textContent='';$('status').className='status';
+  lock(S.gate&&S.unlocked!==S.level);
+  $('win').hidden=false;
+  speak(`Mission complete${nm()}. To unlock the next mission, say: ${L().phrase}.`);
+}
+function lock(on){const b=$('next');b.disabled=on;const last=S.level===LEVELS.length-1;b.textContent=(on?'🔒 ':'')+(last?'Play again from mission 1':'Next mission →');$('approve').hidden=!on}
+function unlock(how){
+  S.words++;S.unlocked=S.level;save();lock(false);
+  $('status').textContent=how==='voice'?'✓ Great, I heard you!':'✓ Approved. Nice talking!';$('status').className='status ok';
+  speak('Great talking'+nm()+'. Next mission unlocked.');
+}
+const norm=s=>s.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function matches(heard,phrase){
+  const skip=new Set(['the','a','an','is','at','in','on','to','am','i']);
+  const key=norm(phrase).filter(w=>!skip.has(w));const got=norm(heard);
+  const hit=key.filter(k=>got.some(g=>g===k||(k.length>3&&lev(g,k)<=1)||(k.length>5&&lev(g,k)<=2))).length;
+  return key.length?hit>=Math.ceil(key.length*0.6):got.length>0;
+}
+function heardPhrase(text){
+  if(!winOpen)return;
+  if(matches(text,L().phrase))unlock('voice');
+  else{$('status').textContent=`I heard "${text}". Try again: ${L().phrase}`;speak('Almost. Try again: '+L().phrase)}
+}
+$('next').onclick=()=>{if($('next').disabled)return;$('win').hidden=true;winOpen=false;S.level=(S.level+1)%LEVELS.length;save();plan=[];draw();renderPlan();checkFuel();if(!parked)say(`Mission ${S.level+1}. Plan the route to the garage.`)};
+
+// press-and-hold helper
+function holdBtn(el,ms,fn){let t;const go=()=>{el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');fn()},ms)},end=()=>{clearTimeout(t);el.classList.remove('holding')};
+  el.addEventListener('pointerdown',go);['pointerup','pointerleave','pointercancel'].forEach(e=>el.addEventListener(e,end));el.addEventListener('contextmenu',e=>e.preventDefault())}
+holdBtn($('approve'),1500,()=>unlock('grown'));
+
+// ---------- fuel ----------
+function fuelLeft(){return Math.max(0,1-S.used/(S.minutes*60))}
+function showFuel(){const f=fuelLeft(),b=$('fuelbar');b.style.width=(f*100)+'%';b.style.background=f<.2?'#ef4444':f<.4?'#f59e0b':'#22c55e'}
+let warned=false;
+setInterval(()=>{if(document.hidden||parked)return;S.used+=5;save();showFuel();
+  const f=fuelLeft();if(f<=.15&&!warned&&f>0){warned=true;say('Fuel is low. Finish this mission.')}
+  if(f<=0&&!running&&!winOpen)park()},5000);
+function checkFuel(){if(fuelLeft()<=0)park()}
+function park(){parked=true;$('park').hidden=false;$('parkText').textContent='Great driving today'+nm()+'. The car is parked in the garage. See you tomorrow.';
+  const g=$('parkCar');g.innerHTML=carSVG(S.color);g.style.transition='transform 2.5s ease';requestAnimationFrame(()=>requestAnimationFrame(()=>g.setAttribute('transform','translate(150 92) scale(.8)')));
+  speak('Out of fuel. Great driving today'+nm()+'. The car is parked. See you tomorrow.')}
+
+// ---------- grown-up settings ----------
+holdBtn($('gear'),1200,openGrown);
+$('gear').addEventListener('keydown',e=>{if(e.key==='Enter')openGrown()});
+$('gear').addEventListener('click',()=>{if($('grown').hidden&&!$('gear').dataset.o)say('Ask a grown-up to press and hold this button.')});
+function openGrown(){$('gear').dataset.o=1;setTimeout(()=>delete $('gear').dataset.o,400);$('sName').value=S.name;$('sColor').value=S.color;$('sMin').value=S.minutes;$('sGate').checked=S.gate;$('stLv').textContent=S.done;$('stTry').textContent=S.tries;$('stWords').textContent=S.words;$('grown').hidden=false}
+$('closeGrown').onclick=()=>{S.name=$('sName').value.trim().slice(0,20);S.color=$('sColor').value;S.minutes=Math.min(60,Math.max(5,+$('sMin').value||15));S.gate=$('sGate').checked;save();$('grown').hidden=true;draw();showFuel();checkFuel();if(winOpen)lock(S.gate&&S.unlocked!==S.level)};
+$('refill').onclick=()=>{S.used=0;warned=false;parked=false;save();$('park').hidden=true;showFuel();$('refill').querySelector('span').textContent='⛽ Fuel is full'};
+$('restart').onclick=()=>{S.level=0;S.unlocked=-1;save();plan=[];$('win').hidden=true;winOpen=false;draw();renderPlan();$('restart').querySelector('span').textContent='Back at mission 1'};
+
+// ---------- sound ----------
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/>',ON='<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',OFF='<path d="m22 9-6 6M16 9l6 6"/></svg>';
+const showMute=()=>{$('mute').innerHTML=SPK+(S.muted?OFF:ON)};
+$('mute').onclick=()=>{S.muted=!S.muted;save();showMute();if(!S.muted)speak('Sound on')};
+
+// ---------- microphone, where the device allows it ----------
+function heardCommand(text){
+  const t=' '+text.toLowerCase()+' ';
+  if(/\b(stop|wait)\b/.test(t)){stopReq=true;return}
+  const map={up:'U',down:'D',left:'L',right:'R',write:'R'};
+  (t.match(/\b(up|down|left|right|write|go)\b/g)||[]).forEach(w=>{if(w==='go')run();else addArrow(map[w])});
+}
+(async()=>{
+  try{ttsCap=await window.claude?.use?.('tts')}catch(e){}
+  let d=null;try{d=await window.claude?.use?.('dictation')}catch(e){}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!d&&!SR)return;
+  let phraseMode=false;
+  const btns=[$('mic'),$('sayMic')];btns.forEach(b=>b.hidden=false);
+  const set=on=>{btns.forEach(b=>b.classList.toggle('on',on));$('mic').textContent=on?'🎤 Listening… say "right", "up", "go" or "stop"':'🎤 Voice commands';$('sayMic').textContent=on?'🎤 Listening…':'🎤 Tap and say it'};
+  const got=text=>phraseMode?heardPhrase(text):heardCommand(text);
+  let listen;
+  if(d){d.onFinal(({text})=>got(text));d.onState(({state})=>set(state==='listening'));listen=()=>d.start().catch(()=>btns.forEach(b=>b.hidden=true))}
+  else{const r=new SR();r.lang='en-US';r.interimResults=false;r.continuous=false;r.onresult=e=>got(e.results[e.results.length-1][0].transcript);r.onstart=()=>set(true);r.onend=()=>set(false);r.onerror=()=>set(false);listen=()=>{try{r.start()}catch(e){}}}
+  $('mic').onclick=()=>{phraseMode=false;listen()};
+  $('sayMic').onclick=()=>{phraseMode=true;speechSynthesis?.cancel?.();listen()};
+})();
+
+// ---------- start ----------
+const hot=window.claude?.hot;
+function start(){showMute();draw();renderPlan();showFuel();checkFuel()}
+hot?.snapshot?.(()=>({level:S.level}));
+hot?.ready?hot.ready(()=>start()):start();
+}
+</script>
+</body>
+</html>
