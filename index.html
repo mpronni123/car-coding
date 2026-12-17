@@ -167,6 +167,7 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
   <svg viewBox="0 0 300 140" width="100%" aria-hidden="true"><rect x="0" y="112" width="300" height="28" fill="#2b3442"/><rect x="70" y="40" width="160" height="72" rx="6" fill="#33445c"/><rect x="95" y="62" width="110" height="50" rx="4" fill="#1b2533"/><g id="parkCar" transform="translate(-60 92)"></g></svg>
   <h2>Out of fuel</h2>
   <p id="parkText">Great driving today. The car is parked. See you tomorrow.</p>
+  <button class="alt" id="parkRefuel"><i class="fill"></i><span>⛽ Grown-up: press and hold to refuel</span></button>
 </div></div>
 
 <div class="overlay" id="grown" hidden><div class="card">
@@ -382,7 +383,8 @@ holdBtn($('approve'),1500,()=>unlock('grown'));
 function fuelLeft(){return Math.max(0,1-S.used/(S.minutes*60))}
 function showFuel(){const f=fuelLeft(),b=$('fuelbar');b.style.width=(f*100)+'%';b.style.background=f<.2?'#ef4444':f<.4?'#f59e0b':'#22c55e'}
 let warned=false;
-setInterval(()=>{if(document.hidden||parked)return;S.used+=5;save();showFuel();
+setInterval(()=>{if(S.day!==today()){S.day=today();save();refuel();return}
+  if(document.hidden||parked)return;S.used+=5;save();showFuel();
   const f=fuelLeft();if(f<=.15&&!warned&&f>0){warned=true;say('Fuel is low. Finish this mission.')}
   if(f<=0&&!running&&!winOpen)park()},5000);
 function checkFuel(){if(fuelLeft()<=0)park()}
@@ -396,7 +398,9 @@ $('gear').addEventListener('keydown',e=>{if(e.key==='Enter')openGrown()});
 $('gear').addEventListener('click',()=>{if($('grown').hidden&&!$('gear').dataset.o)say('Ask a grown-up to press and hold this button.')});
 function openGrown(){$('gear').dataset.o=1;setTimeout(()=>delete $('gear').dataset.o,400);$('sName').value=S.name;$('sColor').value=S.color;$('sMin').value=S.minutes;$('sGate').checked=S.gate;$('stLv').textContent=S.done;$('stTry').textContent=S.tries;$('stWords').textContent=S.words;$('grown').hidden=false}
 $('closeGrown').onclick=()=>{S.name=$('sName').value.trim().slice(0,20);S.color=$('sColor').value;S.minutes=Math.min(60,Math.max(5,+$('sMin').value||15));S.gate=$('sGate').checked;save();$('grown').hidden=true;draw();showFuel();checkFuel();if(winOpen)lock(S.gate&&S.unlocked!==S.level)};
-$('refill').onclick=()=>{S.used=0;warned=false;parked=false;save();$('park').hidden=true;showFuel();$('refill').querySelector('span').textContent='⛽ Fuel is full'};
+function refuel(){S.used=0;warned=false;parked=false;save();$('park').hidden=true;showFuel();speak('Fuel is full. Let\'s drive!')}
+$('refill').onclick=()=>{refuel();$('refill').querySelector('span').textContent='⛽ Fuel is full'};
+holdBtn($('parkRefuel'),1500,refuel);
 $('restart').onclick=()=>{S.level=0;S.unlocked=-1;save();plan=[];$('win').hidden=true;winOpen=false;draw();renderPlan();$('restart').querySelector('span').textContent='Back at mission 1'};
 
 // ---------- sound ----------
