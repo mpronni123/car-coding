@@ -71,6 +71,7 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
 .blockbtn{flex:1;min-height:62px;border-radius:16px;font-size:18px;font-weight:800}
 .blockbtn.rep{background:#f59e0b;color:#2b1700;box-shadow:0 4px 0 #b45309}
 .blockbtn.rep.open{background:#2b1700;color:#fbbf24;border:2px solid #f59e0b;box-shadow:none}
+.blockbtn.hint{flex:0 0 62px;background:var(--panel2);border:2px solid var(--cyan)}
 .blockbtn.wt{background:#facc15;color:#2b2400;box-shadow:0 4px 0 #a16207}
 .plan.stack{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px}
 .blk{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:10px;font-size:16px;border:2px solid transparent}
@@ -82,7 +83,8 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
 .repb{background:#f59e0b;color:#2b1700;border-radius:12px;padding:6px 8px 8px;display:flex;flex-direction:column;gap:4px;border:2px solid transparent}
 .repb.open{border-color:#fff}
 .repb .head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;padding:2px 4px}
-.repb .n{min-width:44px;min-height:40px;border-radius:20px;background:#fff7e6;color:#2b1700;font-weight:800;font-size:18px}
+.repb .n{min-width:40px;text-align:center;font-size:24px;background:#fff7e6;border-radius:10px;padding:4px 6px}
+.repb .pm{width:44px;height:44px;border-radius:50%;background:#2b1700;color:#fbbf24;font-size:26px;font-weight:800;line-height:1}
 .repb .body{background:#0f1826;border-radius:8px;padding:6px;margin-left:14px;display:flex;flex-direction:column;gap:4px;min-height:40px;min-width:140px}
 .repb .body .empty{color:var(--mute);font-size:13px;font-weight:400;padding:6px}
 .mic{min-height:62px;border-radius:18px;background:transparent;border:2px solid var(--orange);color:var(--ink);font-size:18px;width:100%}
@@ -103,6 +105,7 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
     <div class="row" id="codeRow" hidden>
       <button class="blockbtn rep" id="addRep">⟳ Repeat</button>
       <button class="blockbtn wt" id="addWait" hidden>🚦 Wait for green</button>
+      <button class="blockbtn hint" id="hintBtn" hidden aria-label="Hint">💡</button>
     </div>
     <div class="row">
       <button class="small" id="undo" aria-label="Remove the last arrow">↶ Undo</button>
@@ -204,12 +207,13 @@ const LEVELS=[
  {map:['gGrrr','gBgBr','Srrgr','gBrrr'],phrase:'I am a good driver'},
  {map:['Srrrrg','gBgTrg','gGrrrg'],phrase:'Look both ways'},
  {map:['Srrgg','gBrgT','grrrr','gTgBr','Grrrr'],phrase:'Buckle your seat belt'},
- {map:['ggggggg','SrrrrrG','gTggBgg'],phrase:'Repeat the steps',rep:true,max:3,tip:'New block: REPEAT. It drives the same arrows again and again. Tap Repeat, then Right, then press GO.'},
- {map:['ggggG','gggrr','ggrrg','grrgg','Srggg'],phrase:'Up the stairs',rep:true,max:3,tip:'Stairs! Put Right and Up inside one Repeat block.'},
- {map:['Srrrrr','gBgTgr','gggggr','gTgBgG'],phrase:'Loops save time',rep:true,max:4,tip:'Use two Repeat blocks: one for Right, one for Down.'},
- {map:['Srrgg','gBrrr','ggTgG'],phrase:'I can code',rep:true,max:4,tip:'Find the pattern: Right, Right, Down. Then repeat it.'},
- {map:['gTggB','SrLrG','ggBgg'],phrase:'Red means stop',rep:true,wait:true,tip:'New block: WAIT FOR GREEN. Use it right before the traffic light.'},
- {map:['gBgggTg','SrrLrrG','gggTgBg'],phrase:'Green means go',rep:true,wait:true,max:5,tip:'Repeat, wait for green, then repeat again.'}
+ {map:['ggggB','SrrrG','gTggg'],phrase:'Do it again',rep:true,max:2,tip:'New block: REPEAT. Tap Repeat, then Right. Tap plus until it says 4. Press GO.',hint:'Repeat 4 times: Right'},
+ {map:['ggggggg','SrrrrrG','gTggBgg'],phrase:'Repeat the steps',rep:true,max:3,tip:'Count the road. Six steps! Repeat Right six times.',hint:'Repeat 6 times: Right'},
+ {map:['ggggG','gggrr','ggrrg','grrgg','Srggg'],phrase:'Up the stairs',rep:true,max:3,tip:'Stairs! Put Right and Up inside one Repeat block.',hint:'Repeat 4 times: Right, Up'},
+ {map:['Srrrrr','gBgTgr','gggggr','gTgBgG'],phrase:'Loops save time',rep:true,max:4,tip:'Use two Repeat blocks: one for Right, one for Down.',hint:'Repeat 5 times: Right. Then Repeat 3 times: Down'},
+ {map:['Srrgg','gBrrr','ggTgG'],phrase:'I can code',rep:true,max:4,tip:'Find the pattern: Right, Right, Down. Then repeat it.',hint:'Repeat 2 times: Right, Right, Down'},
+ {map:['gTggB','SrLrG','ggBgg'],phrase:'Red means stop',rep:true,wait:true,tip:'New block: WAIT FOR GREEN. Use it right before the traffic light.',hint:'Right, Wait for green, Right, Right, Right'},
+ {map:['gBgggTg','SrrLrrG','gggTgBg'],phrase:'Green means go',rep:true,wait:true,max:5,tip:'Repeat, wait for green, then repeat again.',hint:'Repeat 2 times: Right. Wait for green. Repeat 4 times: Right'}
 ];
 const MOVE={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
 const ANG={U:-90,D:90,L:180,R:0};
@@ -270,14 +274,14 @@ function anim(to,ms){return new Promise(res=>{const from={...car};let da=to.a-fr
   const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/ms),e=p<.5?2*p*p:1-(-2*p+2)**2/2;car.x=from.x+(to.x-from.x)*e;car.y=from.y+(to.y-from.y)*e;car.a=from.a+da*e;placeCar();p<1?requestAnimationFrame(step):(car.a=to.a,res())};requestAnimationFrame(step)})}
 
 // ---------- route (arrows, and code blocks from mission 11) ----------
-let openRep=null;
+let openRep=null,fails=0;
 const adv=()=>!!L().rep;
 function countBlocks(){return plan.reduce((n,b)=>n+(b.t==='rep'?1+b.body.length:1),0)}
 function blkHTML(b,id,now,bad){
   const st=(id===now?' now':'')+(id===bad?' bad':'');
   if(b.t==='mv')return `<div class="blk mv${st}">${svgArrow(b.d)}${WORD[b.d]}</div>`;
   if(b.t==='wt')return `<div class="blk wtb${st}">🚦 Wait for green</div>`;
-  return `<div class="repb${b===openRep?' open':''}${st}"><div class="head">⟳ Repeat <button class="n" data-rep="${id}" aria-label="Change how many times">${b.n}</button> times</div><div class="body">${b.body.length?b.body.map((c,j)=>blkHTML(c,id+'.'+j,now,bad)).join(''):'<span class="empty">Tap arrows to put them in here</span>'}</div></div>`;
+  return `<div class="repb${b===openRep?' open':''}${st}"><div class="head">⟳ Repeat <button class="pm" data-rep="${id}" data-v="-1" aria-label="Fewer times">−</button><b class="n">${b.n}</b><button class="pm" data-rep="${id}" data-v="1" aria-label="More times">+</button> times</div><div class="body">${b.body.length?b.body.map((c,j)=>blkHTML(c,id+'.'+j,now,bad)).join(''):'<span class="empty">Tap arrows to put them in here</span>'}</div></div>`;
 }
 function renderPlan(now=null,bad=null){
   const p=$('plan');
@@ -290,10 +294,10 @@ function renderPlan(now=null,bad=null){
     p.innerHTML=plan.length?plan.map((b,i)=>`<div class="chip${String(i)===now?' now':''}${String(i)===bad?' bad':''}" aria-label="${WORD[b.d]}"><b>${i+1}</b>${svgArrow(b.d,'#2dd4ff')}</div>`).join(''):'<span class="hint">Your arrows go here</span>';
   }
   $('go').disabled=!plan.length;
-  $('codeRow').hidden=!adv();$('addWait').hidden=!L().wait;
+  $('codeRow').hidden=!adv();$('addWait').hidden=!L().wait;$('hintBtn').hidden=!(L().hint&&fails>=2);
   const r=$('addRep');r.classList.toggle('open',!!openRep);r.textContent=openRep?'✓ End repeat':'⟳ Repeat';
 }
-$('plan').addEventListener('click',e=>{const n=e.target.closest('.n');if(!n||running)return;const b=plan[+n.dataset.rep];if(!b)return;b.n=b.n>=8?2:b.n+1;renderPlan();speak(b.n+' times')});
+$('plan').addEventListener('click',e=>{const n=e.target.closest('.pm');if(!n||running)return;const b=plan[+n.dataset.rep];if(!b)return;b.n=Math.min(9,Math.max(2,b.n+ +n.dataset.v));renderPlan();speak(b.n+' times')});
 function canAdd(){
   if(running||parked||winOpen)return false;
   if(L().max&&countBlocks()>=L().max){say(`Only ${L().max} blocks allowed here. Try a Repeat block to save blocks.`);return false}
@@ -312,6 +316,7 @@ $('undo').onclick=()=>{if(running)return;
   renderPlan()};
 $('clear').onclick=()=>{if(running)return;plan=[];openRep=null;renderPlan();resetCar();setLight(false);say('Route cleared. Plan a new one.')};
 $('go').onclick=()=>run();
+$('hintBtn').onclick=()=>say('Hint: '+L().hint+'.');
 
 let green=false;
 function setLight(g){green=g;const r=$('redL'),gr=$('greenL');if(r){r.setAttribute('fill',g?'#3a1212':'#ef4444');gr.setAttribute('fill',g?'#22c55e':'#14361f')}}
@@ -334,12 +339,12 @@ async function run(){
       renderPlan(null,id);
       if(red)say('Red light! Put a Wait for green block before the light.');
       else{const what=cell==='B'?'a building':cell==='T'?'a tree':!cell?'the edge of the map':'the grass';say(`That ${WORD[d]} arrow drives into ${what}. Fix it and try again.`)}
-      running=false;setTimeout(()=>{if(!running){resetCar();setLight(false)}},1600);return;
+      fails++;running=false;renderPlan(null,id);setTimeout(()=>{if(!running){resetCar();setLight(false)}},1600);return;
     }
     await anim({x:nx,y:ny,a},adv()?380:460);
     if(cell==='G'){renderPlan(id);running=false;return win()}
   }
-  if(!stopReq){renderPlan();say('Close. The car needs more to reach the garage.')}
+  if(!stopReq){fails++;renderPlan();say(plan.some(b=>b.t==='rep')?'The car stopped too early. Tap plus on the Repeat block to drive more times.':'Close. The car needs more to reach the garage.')}
   running=false;
 }
 
@@ -372,7 +377,7 @@ function heardPhrase(text){
   if(matches(text,L().phrase))unlock('voice');
   else{const ph=$('phrase');ph.classList.remove('shake');void ph.offsetWidth;ph.classList.add('shake');$('status').textContent='↻';$('status').className='status';speak('Try again. '+L().phrase)}
 }
-$('next').onclick=()=>{if($('next').disabled)return;$('win').hidden=true;winOpen=false;S.level=(S.level+1)%LEVELS.length;save();plan=[];openRep=null;draw();renderPlan();checkFuel();if(!parked)say(L().tip||`Mission ${S.level+1}. Plan the route to the garage.`)};
+$('next').onclick=()=>{if($('next').disabled)return;$('win').hidden=true;winOpen=false;S.level=(S.level+1)%LEVELS.length;save();plan=[];openRep=null;fails=0;draw();renderPlan();checkFuel();if(!parked)say(L().tip||`Mission ${S.level+1}. Plan the route to the garage.`)};
 
 // press-and-hold helper
 function holdBtn(el,ms,fn){let t;const go=()=>{el.classList.add('holding');t=setTimeout(()=>{el.classList.remove('holding');fn()},ms)},end=()=>{clearTimeout(t);el.classList.remove('holding')};
@@ -433,7 +438,7 @@ function heardCommand(text){
 
 // ---------- start ----------
 const hot=window.claude?.hot;
-function start(){if(!micOK){$('approve').classList.add('wide');$('approveTxt').textContent='Grown-up: hold when he says it'}showMute();draw();renderPlan();showFuel();checkFuel()}
+function start(){if(L().tip)$('say').textContent=L().tip;if(!micOK){$('approve').classList.add('wide');$('approveTxt').textContent='Grown-up: hold when he says it'}showMute();draw();renderPlan();showFuel();checkFuel()}
 hot?.snapshot?.(()=>({level:S.level}));
 hot?.ready?hot.ready(()=>start()):start();
 }
